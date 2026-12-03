@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_client.dart';
+import '../services/dashboard_service.dart';
 import '../themes/app_colors.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_drawer.dart';
@@ -14,7 +15,7 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final ApiClient _api = ApiClient();
+  final DashboardService _dashboardService = DashboardService();
   List<dynamic> latestTransactions = [];
   bool _isLoadingDashboard = true;
   String? _dashboardError;
@@ -37,13 +38,7 @@ class _DashboardPageState extends State<DashboardPage> {
     });
 
     try {
-      final response = await _api.get('/dashboard');
-
-      if (response is! Map || response['data'] is! Map) {
-        throw const ApiException('Respons dashboard tidak valid.');
-      }
-
-      final data = Map<String, dynamic>.from(response['data']);
+      final data = await _dashboardService.getStats();
       totalProducts =
     int.tryParse(data['total_products'].toString()) ?? 0;
     latestTransactions = data['latest_transactions'] ?? [];

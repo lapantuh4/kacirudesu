@@ -1,17 +1,9 @@
-import 'dart:async';
-import 'dart:convert';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:http/http.dart' as http;
-import 'dart:typed_data';
-import '../config/api_config.dart';
-import 'token_storage.dart';
-import 'session_manager.dart';
-
-/// Error terstruktur dari API Laravel.
+/// Error terstruktur untuk seluruh lapisan service.
 ///
-/// Laravel mengirim error dalam bentuk:
-/// `{ "success": false, "message": "...", "errors": { ... } }`
-/// untuk validasi, atau `{ "message": "Unauthenticated." }` untuk 401.
+/// Halaman-halaman lama menangkap [ApiException] dan menampilkan
+/// [detailMessage], jadi tipe ini dipertahankan agar UI tidak perlu berubah.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -23,8 +15,7 @@ class ApiException implements Exception {
   bool get isValidationError => statusCode == 422;
   bool get isConflict => statusCode == 409;
 
-  /// Pesan pertama dari `errors`, jika ada. Berguna untuk error stok 409
-  /// dan validasi 422.
+  /// Pesan pertama dari `errors`, jika ada; kalau tidak, pesan utama.
   String get detailMessage {
     for (final value in errors.values) {
       if (value is List && value.isNotEmpty) {
@@ -45,332 +36,93 @@ class ApiException implements Exception {
   }
 }
 
-/// Pembungkus HTTP untuk seluruh endpoint Laravel.
-///
-/// - Selalu mengirim `Accept: application/json`.
-/// - Menambahkan token Bearer otomatis jika ada sesi.
-/// - Mengubah respons error Laravel menjadi [ApiException].
-class ApiClient {
-  ApiClient({
-    http.Client? httpClient,
-    TokenStorage? tokenStorage,
-    Duration? timeout,
-  }) : _http = httpClient ?? http.Client(),
-       _tokenStorage = tokenStorage ?? TokenStorage(),
-       _timeout = timeout ?? const Duration(seconds: 20);
+/// Mengubah error Supabase menjadi [ApiException] dengan pesan yang ramah.
+ApiException toApiException(Object error) {
+  if (error is ApiException) return error;
 
-  final http.Client _http;
-  final TokenStorage _tokenStorage;
-  final Duration _timeout;
-
-  Future<dynamic> get(
-    String path, {
-    Map<String, dynamic>? query,
-    bool authenticated = true,
-  }) {
-    return _send(
-      'GET',
-      path,
-      query: query,
-      authenticated: authenticated,
+  if (error is PostgrestException) {
+    return ApiException(
+      _friendlyDatabase(error.message),
+      statusCode: int.tryParse(error.code ?? ''),
     );
   }
 
-  Future<dynamic> post(
-    String path, {
-    Object? body,
-    Map<String, dynamic>? query,
-    bool authenticated = true,
-  }) {
-    return _send(
-      'POST',
-      path,
-      body: body,
-      query: query,
-      authenticated: authenticated,
+  if (error is AuthException) {
+    return ApiException(
+      _friendlyAuth(error.message),
+      statusCode: int.tryParse(error.statusCode ?? ''),
     );
   }
 
-  Future<dynamic> put(
-    String path, {
-    Object? body,
-    Map<String, dynamic>? query,
-    bool authenticated = true,
-  }) {
-    return _send(
-      'PUT',
-      path,
-      body: body,
-      query: query,
-      authenticated: authenticated,
+  if (error is StorageException) {
+    return ApiException(
+      _friendlyStorage(error.message, error.error),
+      statusCode: int.tryParse(error.statusCode ?? ''),
     );
   }
 
-  Future<dynamic> delete(
-    String path, {
-    Object? body,
-    Map<String, dynamic>? query,
-    bool authenticated = true,
-  }) {
-    return _send(
-      'DELETE',
-      path,
-      body: body,
-      query: query,
-      authenticated: authenticated,
-    );
-  }
-
-        Future<dynamic> postMultipart(
-          String path, {
-          required Map<String, String> fields,
-          required Map<String, Uint8List> files,
-          required Map<String, String> filenames,
-          bool authenticated = true,
-        }) {
-          return _sendMultipart(
-            path,
-            fields: fields,
-            files: files,
-            filenames: filenames,
-            authenticated: authenticated,
-          );
-        }
-
-          Future<dynamic> putMultipart(
-          String path, {
-          required Map<String, String> fields,
-          required Map<String, Uint8List> files,
-          required Map<String, String> filenames,
-          bool authenticated = true,
-        }) {
-          return _sendMultipart(
-            path,
-            fields: {
-              ...fields,
-              '_method': 'PUT',
-            },
-            files: files,
-            filenames: filenames,
-            authenticated: authenticated,
-          );
-        }
-
-  void dispose() {
-    _http.close();
-  }
-
-  Future<dynamic> _send(
-    String method,
-    String path, {
-    Object? body,
-    Map<String, dynamic>? query,
-    bool authenticated = true,
-  }) async {
-    final uri = _buildUri(path, query);
-    final headers = <String, String>{'Accept': 'application/json'};
-
-    if (body != null) {
-      headers['Content-Type'] = 'application/json';
-    }
-
-    if (authenticated) {
-      final token = await _tokenStorage.readToken();
-
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
-    }
-
-    http.Response response;
-
-    try {
-      response = await _dispatch(method, uri, headers, body).timeout(_timeout);
-    } on TimeoutException {
-      throw const ApiException(
-        'Waktu koneksi ke server habis. Periksa koneksi atau base URL API.',
-      );
-    } on http.ClientException catch (error) {
-      throw ApiException(
-        'Tidak dapat terhubung ke server. Periksa apakah backend berjalan '
-        'dan base URL API sudah benar. (${error.message})',
-      );
-    } on ApiException {
-      rethrow;
-    } on FormatException {
-      throw const ApiException('Respons server tidak dapat dibaca.');
-    } catch (error) {
-      throw ApiException('Terjadi kesalahan saat menghubungi server: $error');
-    }
-
-    return await _handleResponse(
-  response,
-  authenticated: authenticated,
-);
-  }
-
-  Future<http.Response> _dispatch(
-    String method,
-    Uri uri,
-    Map<String, String> headers,
-    Object? body,
-  ) {
-    final encodedBody = body == null ? null : jsonEncode(body);
-
-    switch (method) {
-      case 'GET':
-        return _http.get(uri, headers: headers);
-      case 'POST':
-        return _http.post(uri, headers: headers, body: encodedBody);
-      case 'PUT':
-        return _http.put(uri, headers: headers, body: encodedBody);
-      case 'DELETE':
-        return _http.delete(uri, headers: headers, body: encodedBody);
-      default:
-        throw ApiException('Metode HTTP tidak didukung: $method');
-    }
-  }
-
-  Uri _buildUri(String path, Map<String, dynamic>? query) {
-    final normalizedPath = path.startsWith('/') ? path : '/$path';
-    final uri = Uri.parse('${ApiConfig.apiBaseUrl}$normalizedPath');
-
-    if (query == null || query.isEmpty) return uri;
-
-    return uri.replace(
-      queryParameters: query.map(
-        (key, value) => MapEntry(key, value.toString()),
-      ),
-    );
-  }
-
-
-  Future<dynamic> _sendMultipart(
-    String path, {
-    required Map<String, String> fields,
-    required Map<String, Uint8List> files,
-    required Map<String, String> filenames,
-    required bool authenticated,
-  }) async {
-    final uri = _buildUri(path, null);
-
-    final request = http.MultipartRequest('POST', uri);
-
-    request.headers['Accept'] = 'application/json';
-
-    if (authenticated) {
-      final token = await _tokenStorage.readToken();
-
-      if (token != null && token.isNotEmpty) {
-        request.headers['Authorization'] = 'Bearer $token';
-      }
-    }
-
-    request.fields.addAll(fields);
-
-        for (final entry in files.entries) {
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          entry.key,
-          entry.value,
-          filename: filenames[entry.key],
-        ),
-      );
-    }
-
-    try {
-      final streamedResponse = await request.send().timeout(_timeout);
-
-      final response = await http.Response.fromStream(
-        streamedResponse,
-      ).timeout(_timeout);
-
-      return await _handleResponse(
-        response,
-        authenticated: authenticated,
-      );
-    } on TimeoutException {
-      throw const ApiException(
-        'Waktu koneksi ke server habis.',
-      );
-    } on http.ClientException catch (error) {
-      throw ApiException(
-        'Tidak dapat terhubung ke server. (${error.message})',
-      );
-    } on ApiException {
-      rethrow;
-    } catch (error) {
-      throw ApiException(
-        'Terjadi kesalahan saat upload produk: $error',
-      );
-    }
-  }
-
-  Future<dynamic> _handleResponse(
-  http.Response response, {
-  required bool authenticated,
-}) async {
-  try {
-    return _decodeResponse(response);
-  } on ApiException catch (error) {
-    if (authenticated && error.isUnauthorized) {
-      await handleUnauthorized(_tokenStorage);
-    }
-
-    rethrow;
-  }
+  return ApiException(error.toString());
 }
 
-  dynamic _decodeResponse(http.Response response) {
-    final rawBody = response.body;
-    dynamic decoded;
+String _friendlyDatabase(String message) {
+  final text = message.trim();
+  final lower = text.toLowerCase();
 
-    if (rawBody.trim().isNotEmpty) {
-      try {
-        decoded = jsonDecode(rawBody);
-      } on FormatException {
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          throw ApiException(
-            'Respons server bukan JSON yang valid.',
-            statusCode: response.statusCode,
-          );
-        }
-      }
-    }
-
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return decoded;
-    }
-
-    var message = 'Permintaan gagal (HTTP ${response.statusCode}).';
-    var errors = <String, dynamic>{};
-
-    if (decoded is Map) {
-      final payload = Map<String, dynamic>.from(decoded);
-
-      if (payload['message'] is String &&
-          (payload['message'] as String).trim().isNotEmpty) {
-        message = (payload['message'] as String).trim();
-      }
-
-      // if (payload['errors'] is Map) {
-      //   errors = Map<String, dynamic>.from(payload['errors'] as Map);
-      // }
-      if (payload['errors'] is Map) {
-          errors = Map<String, dynamic>.from(payload['errors'] as Map);
-        } else if (response.statusCode == 422) {
-          errors = payload;
-        }
-    }
-
-    if (response.statusCode == 401 && message == 'Unauthenticated.') {
-      message = 'Sesi login sudah berakhir. Silakan login kembali.';
-    }
-
-    throw ApiException(
-      message,
-      statusCode: response.statusCode,
-      errors: errors,
-    );
+  if (lower.contains('sudah terdaftar') ||
+      lower.contains('already registered') ||
+      lower.contains('duplicate key')) {
+    return 'Email sudah terdaftar.';
   }
+
+  if (lower.contains('sesi login tidak valid') ||
+      lower.contains('jwt') ||
+      lower.contains('not authenticated')) {
+    return 'Sesi login sudah berakhir. Silakan login kembali.';
+  }
+
+  // Pesan dari RPC checkout/dashboard sudah ramah (Bahasa Indonesia).
+  if (lower.contains('stok') ||
+      lower.contains('akses ditolak') ||
+      lower.contains('keranjang kosong') ||
+      lower.contains('tidak ditemukan') ||
+      lower.contains('tidak valid')) {
+    return text;
+  }
+
+  return text.replaceFirst(RegExp(r'^PostgrestException[^:]*:\s*'), '');
+}
+
+String _friendlyAuth(String message) {
+  final lower = message.toLowerCase();
+
+  if (lower.contains('invalid login credentials')) {
+    return 'Email atau password salah.';
+  }
+  if (lower.contains('email not confirmed')) {
+    return 'Email belum dikonfirmasi.';
+  }
+  if (lower.contains('user already registered')) {
+    return 'Email sudah terdaftar.';
+  }
+  if (lower.contains('password should be at least')) {
+    return 'Password terlalu pendek.';
+  }
+  if (lower.contains('invalid email') || lower.contains('unable to validate email')) {
+    return 'Format email tidak valid.';
+  }
+  if (lower.contains('rate limit')) {
+    return 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.';
+  }
+
+  return message;
+}
+
+String _friendlyStorage(String message, String? error) {
+  final lower = '$message ${error ?? ''}'.toLowerCase();
+
+  if (lower.contains('row-level security') || lower.contains('unauthorized')) {
+    return 'Tidak punya izin mengunggah gambar.';
+  }
+
+  return message;
 }

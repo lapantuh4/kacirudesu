@@ -1,36 +1,22 @@
+import '../config/supabase_config.dart';
 
-
-import '../config/api_config.dart';
-
+/// Mengubah nilai kolom `products.image` menjadi URL yang bisa dimuat Flutter.
+///
+/// Gambar baru disimpan sebagai URL publik Supabase Storage (absolut), sehingga
+/// langsung dipakai. Path relatif lama (jika ada) diarahkan ke bucket gambar.
 String? resolveProductImageUrl(String? rawUrl) {
   if (rawUrl == null || rawUrl.trim().isEmpty) {
     return null;
   }
 
-  final uri = Uri.tryParse(rawUrl.trim());
+  final value = rawUrl.trim();
 
-  if (uri == null) return null;
-
-  final baseUri = Uri.parse(ApiConfig.baseUrl);
-
-  if (uri.hasScheme) {
-    final isLocalhost = uri.host == '127.0.0.1' ||
-        uri.host == 'localhost' ||
-        uri.host == '10.0.2.2';
-
-    if (isLocalhost) {
-      return baseUri
-          .resolveUri(
-            Uri(
-              path: uri.path,
-              query: uri.hasQuery ? uri.query : null,
-            ),
-          )
-          .toString();
-    }
-
-    return uri.toString();
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    return value;
   }
 
-  return baseUri.resolveUri(uri).toString();
+  final path = value.startsWith('/') ? value.substring(1) : value;
+
+  return '${SupabaseConfig.url}/storage/v1/object/public/'
+      '${SupabaseConfig.productImagesBucket}/$path';
 }

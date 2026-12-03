@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:kaciru_desu/config/supabase_config.dart';
 import 'package:kaciru_desu/pages/foods_page.dart';
 import 'package:kaciru_desu/pages/histori_page.dart';
 import 'package:kaciru_desu/pages/dashboard_page.dart';
@@ -13,7 +15,14 @@ import 'package:kaciru_desu/pages/customer_home_page.dart';
 import 'package:kaciru_desu/services/session_manager.dart';
 import 'package:kaciru_desu/widgets/admin_guard.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.anonKey,
+  );
+
   runApp(const MainApp());
 }
 

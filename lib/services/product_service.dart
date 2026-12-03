@@ -1,116 +1,156 @@
+import 'dart:math';
 
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/supabase_config.dart';
 import '../models/food.dart';
-import 'dart:typed_data';
 import 'api_client.dart';
 
+/// Produk + gambar disimpan langsung di Supabase (tabel `products` dan
+/// Storage bucket `product-images`).
 class ProductService {
-  ProductService({ApiClient? apiClient})
-      : _api = apiClient ?? ApiClient();
+  static const String _columns =
+      'id,title,description,price,capital_price,stock,image';
 
-  final ApiClient _api;
+  SupabaseClient get _client => Supabase.instance.client;
 
   Future<List<Food>> getProducts() async {
-    final response = await _api.get('/products');
+    try {
+      final rows = await _client
+          .from('products')
+          .select(_columns)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false);
 
-    if (response is! Map || response['data'] is! Map) {
-      throw const ApiException('Respons produk tidak valid.');
+      return rows
+          .map((row) => Food.fromJson(Map<String, dynamic>.from(row)))
+          .toList();
+    } catch (error) {
+      throw toApiException(error);
     }
-
-    final pagination = response['data'];
-    final productsJson = pagination['data'];
-
-    if (productsJson is! List) {
-      throw const ApiException('Data produk tidak ditemukan.');
-    }
-
-    return productsJson
-        .map(
-          (json) => Food.fromJson(
-            Map<String, dynamic>.from(json),
-          ),
-        )
-        .toList();
   }
 
-      Future<Food> createProduct({
-      required String title,
-      required String description,
-      required int price,
-      required int capitalPrice,
-      required int stock,
-      required XFile image,
-    }) async {
-      final imageBytes = await image.readAsBytes();
+  Future<Food> createProduct({
+    required String title,
+    required String description,
+    required int price,
+    required int capitalPrice,
+    required int stock,
+    required XFile image,
+  }) async {
+    try {
+      final imageUrl = await _uploadImage(image);
 
-      final response = await _api.postMultipart(
-        '/products',
-        fields: {
-          'title': title,
-          'description': description,
-          'price': price.toString(),
-          'capital_price': capitalPrice.toString(),
-          'stock': stock.toString(),
-        },
-        files: {
-          'image': imageBytes,
-        },
-        filenames: {
-          'image': image.name,
-        },
-      );
+      final row = await _client
+          .from('products')
+          .insert({
+            'title': title,
+            'description': description,
+            'price': price,
+            'capital_price': capitalPrice,
+            'stock': stock,
+            'image': imageUrl,
+          })
+          .select(_columns)
+          .single();
 
-      return _parseProduct(response);
+      return Food.fromJson(Map<String, dynamic>.from(row));
+    } catch (error) {
+      throw toApiException(error);
     }
- Future<Food> updateProduct({
-  required int id,
-  required String title,
-  required String description,
-  required int capitalPrice,
-  required int price,
-  required int stock,
-  XFile? image,
-}) async {
-  final imageBytes = image == null ? null : await image.readAsBytes();
+  }
 
-  final response = await _api.putMultipart(
-    '/products/$id',
-    fields: {
-      'title': title,
-      'description': description,
-      'price': price.toString(),
-      'capital_price': capitalPrice.toString(),
-      'stock': stock.toString(),
-    },
-    files: imageBytes == null
-        ? {}
-        : {
-            'image': imageBytes,
-          },
-    filenames: image == null
-        ? {}
-        : {
-            'image': image.name,
-          },
-  );
+  Future<Food> updateProduct({
+    required int id,
+    required String title,
+    required String description,
+    required int capitalPrice,
+    required int price,
+    required int stock,
+    XFile? image,
+  }) async {
+    try {
+      final data = <String, dynamic>{
+        'title': title,
+        'description': description,
+        'price': price,
+        'capital_price': capitalPrice,
+        'stock': stock,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
 
-  return _parseProduct(response);
-}
+      if (image != null) {
+        data['image'] = await _uploadImage(image);
+      }
+
+      final row = await _client
+          .from('products')
+          .update(data)
+          .eq('id', id)
+          .select(_columns)
+          .single();
+
+      return Food.fromJson(Map<String, dynamic>.from(row));
+    } catch (error) {
+      throw toApiException(error);
+    }
+  }
 
   Future<void> deleteProduct(int id) async {
-  await _api.delete('/products/$id');
-}
-
-  Food _parseProduct(dynamic response) {
-    if (response is! Map || response['data'] is! Map) {
-      throw const ApiException(
-        'Respons data produk tidak valid.',
-      );
+    try {
+      await _client.from('products').delete().eq('id', id);
+    } catch (error) {
+      throw toApiException(error);
     }
+  }
 
-    return Food.fromJson(
-      Map<String, dynamic>.from(response['data']),
+  Future<String> _uploadImage(XFile image) async {
+    final bytes = await image.readAsBytes();
+    final path = _buildObjectPath(image.name);
+
+    final storage = _client.storage.from(SupabaseConfig.productImagesBucket);
+
+    await storage.uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(
+        contentType: _contentType(image),
+        upsert: false,
+      ),
     );
+
+    return storage.getPublicUrl(path);
+  }
+
+  String _buildObjectPath(String originalName) {
+    final dot = originalName.lastIndexOf('.');
+    final ext = dot >= 0 && dot < originalName.length - 1
+        ? originalName.substring(dot + 1).toLowerCase()
+        : 'jpg';
+
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final rand = Random().nextInt(0x7fffffff);
+
+    return 'products/$stamp-$rand.$ext';
+  }
+
+  String _contentType(XFile image) {
+    final dot = image.name.lastIndexOf('.');
+    final ext = dot >= 0 ? image.name.substring(dot + 1).toLowerCase() : '';
+
+    switch (ext) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'gif':
+        return 'image/gif';
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      default:
+        return image.mimeType ?? 'image/jpeg';
+    }
   }
 }

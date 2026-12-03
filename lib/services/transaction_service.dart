@@ -1,50 +1,69 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'api_client.dart';
 import '../models/transaction.dart';
+import 'api_client.dart';
 
+/// Transaksi lewat RPC database (atomik) + daftar riwayat.
 class TransactionService {
-  TransactionService({ApiClient? apiClient})
-      : _api = apiClient ?? ApiClient();
-
-  final ApiClient _api;
+  SupabaseClient get _client => Supabase.instance.client;
 
   Future<Transaction> checkout({
     required List<Map<String, dynamic>> items,
     required String paymentMethod,
   }) async {
-    final response = await _api.post(
-      '/transactions',
-      body: {
-        'items': items,
-        'payment_method': paymentMethod.toLowerCase(),
-      },
-    );
-
-    if (response is! Map || response['data'] is! Map) {
-      throw const ApiException(
-        'Respons transaksi tidak valid.',
+    try {
+      final result = await _client.rpc(
+        'checkout',
+        params: {
+          'p_items': items,
+          'p_payment_method': paymentMethod.toLowerCase(),
+        },
       );
+
+      final data = _asMap(result);
+
+      if (data == null) {
+        throw const ApiException('Respons transaksi tidak valid.');
+      }
+
+      return Transaction.fromJson(data);
+    } catch (error) {
+      throw toApiException(error);
+    }
+  }
+
+  Future<List<Transaction>> getHistory() async {
+    try {
+      final result = await _client.rpc(
+        'transactions_list',
+        params: {
+          'p_limit': 100,
+          'p_offset': 0,
+        },
+      );
+
+      return _asList(result)
+          .whereType<Map>()
+          .map((item) => Transaction.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } catch (error) {
+      throw toApiException(error);
+    }
+  }
+
+  Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map) return Map<String, dynamic>.from(value);
+
+    if (value is List && value.isNotEmpty && value.first is Map) {
+      return Map<String, dynamic>.from(value.first as Map);
     }
 
-    return Transaction.fromJson(
-      Map<String, dynamic>.from(response['data']),
-    );
-  }
-  Future<List<Transaction>> getHistory() async {
-  final response = await _api.get('/transactions');
-
-  if (response is! Map || response['data'] is! List) {
-    throw const ApiException('Respons histori transaksi tidak valid.');
+    return null;
   }
 
-  final data = response['data'] as List;
-
-  return data
-      .map(
-        (item) => Transaction.fromJson(
-          Map<String, dynamic>.from(item),
-        ),
-      )
-      .toList();
-}
+  List<dynamic> _asList(dynamic value) {
+    if (value is List) return value;
+    if (value is Map) return [value];
+    return const [];
+  }
 }

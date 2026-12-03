@@ -1,86 +1,95 @@
+import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
 import '../models/user.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
 
-
+/// Autentikasi memakai Supabase Auth.
+///
+/// - Login/register memakai `auth.users` (Supabase Auth).
+/// - Profil (nama, role) disimpan di tabel `public.users` yang otomatis
+///   disinkronkan lewat trigger database.
 class AuthService {
-  AuthService({
-    ApiClient? apiClient,
-    TokenStorage? tokenStorage,
-  })  : _api = apiClient ?? ApiClient(),
-        _storage = tokenStorage ?? TokenStorage();
+  AuthService({TokenStorage? tokenStorage})
+      : _storage = tokenStorage ?? TokenStorage();
 
-  final ApiClient _api;
   final TokenStorage _storage;
+
+  SupabaseClient get _client => Supabase.instance.client;
 
   Future<User> register({
     required String name,
     required String email,
     required String password,
   }) async {
-    final response = await _api.post(
-      '/register',
-      authenticated: false,
-      body: {
-        'name': name,
-        'email': email,
-        'password': password,
-      },
-    );
+    try {
+      final response = await _client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {'name': name.trim()},
+      );
 
-    if (response is! Map || response['data'] is! Map) {
-      throw const ApiException('Respons register tidak valid.');
+      final uid = response.user?.id;
+
+      if (uid == null) {
+        throw const ApiException('Registrasi gagal. Coba lagi.');
+      }
+
+      final user = await _storage.fetchProfile(authId: uid);
+
+      if (user == null) {
+        throw const ApiException('Profil pengguna tidak ditemukan.');
+      }
+
+      await _storage.saveSession(
+        token: response.session?.accessToken ?? '',
+        user: user,
+      );
+
+      return user;
+    } on AuthException catch (error) {
+      throw toApiException(error);
+    } on PostgrestException catch (error) {
+      throw toApiException(error);
     }
-
-    return User.fromJson(
-      Map<String, dynamic>.from(response['data']),
-    );
   }
 
   Future<User> login({
     required String email,
     required String password,
   }) async {
-    final response = await _api.post(
-      '/login',
-      authenticated: false,
-      body: {
-        'email': email,
-        'password': password,
-      },
-    );
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
 
-    if (response is! Map || response['data'] is! Map) {
-      throw const ApiException('Respons login tidak valid.');
+      final uid = response.user?.id;
+
+      if (uid == null) {
+        throw const ApiException('Login gagal. Coba lagi.');
+      }
+
+      final user = await _storage.fetchProfile(authId: uid);
+
+      if (user == null) {
+        throw const ApiException('Profil pengguna tidak ditemukan.');
+      }
+
+      await _storage.saveSession(
+        token: response.session?.accessToken ?? '',
+        user: user,
+      );
+
+      return user;
+    } on AuthException catch (error) {
+      throw toApiException(error);
+    } on PostgrestException catch (error) {
+      throw toApiException(error);
     }
-
-    final data = Map<String, dynamic>.from(response['data']);
-
-    final token = data['token']?.toString();
-    final userData = data['user'];
-
-    if (token == null || token.isEmpty || userData is! Map) {
-      throw const ApiException('Data login dari server tidak lengkap.');
-    }
-
-    final user = User.fromJson(
-      Map<String, dynamic>.from(userData),
-    );
-
-    await _storage.saveSession(
-      token: token,
-      user: user,
-    );
-
-    return user;
   }
 
   Future<void> logout() async {
-    try {
-      await _api.post('/logout');
-    } finally {
-      await _storage.clear();
-    }
+    await _storage.clear();
   }
 }

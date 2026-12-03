@@ -174,7 +174,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                       Image.asset(
                         'assets/waroenk.jpeg',
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
+                        errorBuilder: (_, _, _) => Container(
                           color: AppColors.terracotta,
                         ),
                       ),
@@ -285,7 +285,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _products.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(width: 14),
                     itemBuilder: (context, index) {
                       return SizedBox(
