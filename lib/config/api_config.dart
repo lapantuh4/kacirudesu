@@ -15,7 +15,7 @@ class ApiConfig {
   ApiConfig._();
 
     static const String _override = String.fromEnvironment(
-      'https://fading-situated-sermon.ngrok-free.dev',
+      'https://kacirudesu123.netlify.app/',
       defaultValue: '',
     );
 
