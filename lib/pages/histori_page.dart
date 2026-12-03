@@ -5,6 +5,7 @@ import '../models/transaction.dart';
 import '../services/transaction_service.dart';
 import '../services/api_client.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_drawer.dart';
 
@@ -106,15 +107,15 @@ class _HistoriPageState extends State<HistoriPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppColors.cream,
+          backgroundColor: dialogContext.cardColor,
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             item.transactionCode,
-            style: const TextStyle(
-              color: AppColors.brown,
+            style: TextStyle(
+              color: dialogContext.textPrimary,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -129,11 +130,11 @@ class _HistoriPageState extends State<HistoriPage> {
                 Text('Pembayaran: ${item.paymentMethod.toUpperCase()}'),
                 const Divider(height: 24),
 
-                const Text(
+                Text(
                   'Detail Produk',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.brown,
+                    color: dialogContext.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -153,8 +154,8 @@ class _HistoriPageState extends State<HistoriPage> {
                         const SizedBox(height: 3),
                         Text(
                           '${detail.quantity} x ${formatRupiah(detail.price.toInt())}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
+                          style: TextStyle(
+                            color: dialogContext.textMuted,
                             fontSize: 12,
                           ),
                         ),
@@ -194,7 +195,7 @@ class _HistoriPageState extends State<HistoriPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       appBar: AppBar(
         title: const Text('Histori Transaksi'),
@@ -239,12 +240,12 @@ class _HistoriPageState extends State<HistoriPage> {
                     child: _items.isEmpty
                         ? ListView(
                             physics: const AlwaysScrollableScrollPhysics(),
-                            children: const [
-                              SizedBox(height: 200),
+                            children: [
+                              const SizedBox(height: 200),
                               Center(
                                 child: Text(
                                   'Belum ada transaksi.',
-                                  style: TextStyle(color: AppColors.muted),
+                                  style: TextStyle(color: context.textMuted),
                                 ),
                               ),
                             ],
@@ -278,8 +279,8 @@ class _HistoriPageState extends State<HistoriPage> {
                                           children: [
                                             Text(
                                               _formatTanggal(item.date),
-                                              style: const TextStyle(
-                                                color: AppColors.brown,
+                                              style: TextStyle(
+                                                color: context.textPrimary,
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w700,
                                               ),
@@ -293,8 +294,8 @@ class _HistoriPageState extends State<HistoriPage> {
                                               children: [
                                                 Text(
                                                   'id transaksi : ${item.transactionCode}',
-                                                  style: const TextStyle(
-                                                    color: AppColors.muted,
+                                                  style: TextStyle(
+                                                    color: context.textMuted,
                                                     fontSize: 12,
                                                   ),
                                                 ),

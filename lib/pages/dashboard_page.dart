@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/dashboard_service.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_drawer.dart';
 
@@ -79,7 +80,7 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       body: SafeArea(
         child: ListView(
@@ -120,10 +121,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
             const SizedBox(height: 12),
 
-            const Text(
+            Text(
               'Dashboard',
               style: TextStyle(
-                color: AppColors.brown,
+                color: context.textPrimary,
                 fontSize: 32,
                 fontWeight: FontWeight.w800,
                 height: 1.1,
@@ -145,10 +146,10 @@ class _DashboardPageState extends State<DashboardPage> {
 
             const SizedBox(height: 24),
 
-              const Text(
+              Text(
                 'Transaksi Terbaru',
                 style: TextStyle(
-                  color: AppColors.brown,
+                  color: context.textPrimary,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
@@ -165,7 +166,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   final data = Map<String, dynamic>.from(transaction);
 
                   return Card(
-                    color: Colors.white,
+                    color: context.cardColor,
                     elevation: 1,
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
@@ -185,10 +186,10 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                       subtitle: Text(
                         '${data['user']?['name'] ?? '-'} • ${data['payment_method'] ?? '-'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.brown,
+                          color: context.textMuted,
                         ),
                       ),
                       

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/token_storage.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_controller.dart';
+import '../themes/theme_ext.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/brand_mark.dart';
 
@@ -86,7 +88,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       appBar: AppBar(title: const Text('Profile')),
       body: SafeArea(
@@ -98,8 +100,8 @@ class _ProfilePageState extends State<ProfilePage> {
             Text(
               _isLoading ? 'Memuat...' : nama,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.brown,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
               ),
@@ -108,8 +110,8 @@ class _ProfilePageState extends State<ProfilePage> {
             Text(
               _isLoading ? 'Memuat...' : email,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.muted,
+              style: TextStyle(
+                color: context.textMuted,
                 fontSize: 13,
               ),
             ),
@@ -131,7 +133,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 _InfoRow(
                   icon: Icons.cloud_done_outlined,
                   label: 'Status',
-                  value: 'Terhubung ke API',
+                  value: 'Terhubung ke Supabase',
                 ),
                 Divider(height: 1),
                 _InfoRow(
@@ -152,16 +154,18 @@ class _ProfilePageState extends State<ProfilePage> {
                 Divider(height: 1),
                 _InfoRow(
                   icon: Icons.link_rounded,
-                  label: 'Integrasi API',
-                  value: 'Aktif',
+                  label: 'Platform',
+                  value: 'Supabase',
                 ),
               ],
             ),
+            const SizedBox(height: 18),
+            const _ThemeSelector(),
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: _isLoggingOut ? null : _logout,
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.terracottaDark,
+                foregroundColor: AppColors.terracotta,
                 side: const BorderSide(color: AppColors.terracotta),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
@@ -190,9 +194,9 @@ class _InfoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cream,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.55)),
+        border: Border.all(color: context.cardBorder),
       ),
       child: Column(children: children),
     );
@@ -221,18 +225,82 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: AppColors.brown,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: 13,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: context.textMuted,
+                fontSize: 13,
+              ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeSelector extends StatelessWidget {
+  const _ThemeSelector();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.dark_mode_outlined,
+                color: AppColors.terracotta,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Tampilan',
+                style: TextStyle(
+                  color: context.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeController.mode,
+            builder: (context, mode, _) {
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final value in ThemeMode.values)
+                    ChoiceChip(
+                      label: Text(switch (value) {
+                        ThemeMode.system => 'Sistem',
+                        ThemeMode.light => 'Terang',
+                        ThemeMode.dark => 'Gelap',
+                      }),
+                      selected: mode == value,
+                      onSelected: (_) => ThemeController.setMode(value),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),

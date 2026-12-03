@@ -12,6 +12,7 @@
 
 
   import '../themes/app_colors.dart';
+  import '../themes/theme_ext.dart';
   import '../utils/formatters.dart';
 
   class KasirPage extends StatefulWidget {
@@ -153,7 +154,7 @@
     void pilihProduk() {
       showModalBottomSheet<void>(
         context: context,
-        backgroundColor: AppColors.cream,
+        backgroundColor: context.cardColor,
         isScrollControlled: true,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -170,11 +171,11 @@
                         padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
                         child: Row(
                           children: [
-                            const Expanded(
+                            Expanded(
                               child: Text(
                                 'Tambah Produk',
                                 style: TextStyle(
-                                  color: AppColors.brown,
+                                  color: context.textPrimary,
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -182,9 +183,9 @@
                             ),
                             IconButton(
                               onPressed: () => Navigator.pop(sheetContext),
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.close_rounded,
-                                color: AppColors.brown,
+                                color: context.textPrimary,
                               ),
                             ),
                           ],
@@ -258,11 +259,7 @@
         keranjang.clear();
       });
 
-        setState(() {
-          keranjang.clear();
-        });
-
-        await Navigator.push(
+      await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => ReceiptPage(
@@ -367,7 +364,7 @@
       final itemTerpilih = keranjang.entries.toList();
 
       return Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         drawer: const AppDrawer(),
         appBar: AppBar(
           title: const Text('Transaksi'),
@@ -395,11 +392,11 @@
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'produk yg dibeli',
                         style: TextStyle(
-                          color: AppColors.brown,
+                          color: context.textPrimary,
                           fontSize: 17,
                           fontWeight: FontWeight.w800,
                         ),
@@ -407,8 +404,8 @@
                     ),
                     Text(
                       '${keranjang.length} jenis',
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),

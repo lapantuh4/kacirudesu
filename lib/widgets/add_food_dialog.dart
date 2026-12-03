@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import '../services/api_client.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 
 class AddFoodDialog extends StatefulWidget {
   final Future<void> Function(
@@ -142,15 +143,15 @@ hargaModal < 0 ||
         maxWidth: 420,
         maxHeight: 600,
       ),
-      backgroundColor: AppColors.cream,
+      backgroundColor: context.cardColor,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
-      title: const Text(
+      title: Text(
         'Tambah Produk',
         style: TextStyle(
-          color: AppColors.brown,
+          color: context.textPrimary,
           fontSize: 22,
           fontWeight: FontWeight.bold,
         ),

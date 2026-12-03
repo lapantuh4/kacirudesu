@@ -1,5 +1,5 @@
 
-  import 'dart:io';
+  import 'dart:typed_data';
 
   import 'package:flutter/material.dart';
   import 'package:image_picker/image_picker.dart';
@@ -7,6 +7,7 @@
   import '../models/food.dart';
   import '../services/api_client.dart';
   import '../themes/app_colors.dart';
+  import '../themes/theme_ext.dart';
 
   class EditFoodDialog extends StatefulWidget {
     final Food food;
@@ -159,15 +160,15 @@ hargaModal < 0 ||
           maxWidth: 420,
           maxHeight: 600,
         ),
-        title: const Text(
+        title: Text(
           'Edit Produk',
           style: TextStyle(
-            color: AppColors.brown,
+            color: context.textPrimary,
             fontSize: 22,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: AppColors.cream,
+        backgroundColor: context.cardColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -196,14 +197,33 @@ hargaModal < 0 ||
 
                 if (gambarTerpilih != null) ...[
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: 220,
-                    height: 140,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        File(gambarTerpilih!.path),
-                        fit: BoxFit.cover,
+                  Center(
+                    child: SizedBox(
+                      width: 220,
+                      height: 140,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: FutureBuilder<Uint8List>(
+                          future: gambarTerpilih!.readAsBytes(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasData) {
+                              return Image.memory(
+                                snapshot.data!,
+                                fit: BoxFit.cover,
+                              );
+                            }
+
+                            if (snapshot.hasError) {
+                              return const Center(
+                                child: Text('Gagal menampilkan gambar'),
+                              );
+                            }
+
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),

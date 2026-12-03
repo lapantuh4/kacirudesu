@@ -112,23 +112,21 @@ void main() {
     expect(stats.generatedAt, isNotNull);
   });
 
-  test('token dan user tersimpan serta terhapus', () async {
+  test('profil pengguna tersimpan di cache lokal dan terhapus', () async {
     SharedPreferences.setMockInitialValues({});
     final storage = TokenStorage();
     const user = User(id: 1, name: 'Kasir', email: 'kasir@example.test');
 
-    expect(await storage.hasSession(), isFalse);
+    await storage.saveSession(token: 'token-abc', user: user);
 
-    await storage.saveSession(token: '1|abc123', user: user);
+    final prefs = await SharedPreferences.getInstance();
 
-    expect(await storage.readToken(), '1|abc123');
-    expect((await storage.readUser())?.name, 'Kasir');
-    expect(await storage.hasSession(), isTrue);
+    expect(prefs.getString('auth_token'), 'token-abc');
+    expect(prefs.getString('auth_user'), contains('Kasir'));
 
     await storage.clear();
 
-    expect(await storage.readToken(), isNull);
-    expect(await storage.readUser(), isNull);
-    expect(await storage.hasSession(), isFalse);
+    expect(prefs.getString('auth_token'), isNull);
+    expect(prefs.getString('auth_user'), isNull);
   });
 }

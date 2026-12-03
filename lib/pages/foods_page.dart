@@ -5,6 +5,7 @@ import '../models/food.dart';
 import '../services/product_service.dart';
 import '../services/api_client.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../widgets/add_food_dialog.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/edit_food_dialog.dart';
@@ -171,7 +172,7 @@ Future<void> hapusMakanan(Food food) async {
         if (!mounted) return;
 
         setState(() {
-          foods.remove(food);
+          daftarMakanan.removeWhere((item) => item.id == food.id);
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -195,7 +196,7 @@ Future<void> hapusMakanan(Food food) async {
     }).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       appBar: AppBar(
         title: const Text('Kelola Produk'),
@@ -212,11 +213,11 @@ Future<void> hapusMakanan(Food food) async {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'pencarian',
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: AppColors.muted,
+                    color: context.textMuted,
                   ),
                 ),
                 onChanged: (value) {
@@ -244,10 +245,10 @@ Future<void> hapusMakanan(Food food) async {
                           ),
                         )
                       : makananDifilter.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text(
                                 'Produk tidak ditemukan.',
-                                style: TextStyle(color: AppColors.muted),
+                                style: TextStyle(color: context.textMuted),
                               ),
                             )
                           : ListView.builder(

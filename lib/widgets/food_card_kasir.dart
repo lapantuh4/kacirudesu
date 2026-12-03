@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/food.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 import '../widgets/product_image.dart';
 
@@ -28,10 +29,10 @@ class FoodCardKasir extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: terpilih ? AppColors.terracotta : AppColors.line,
+          color: terpilih ? AppColors.terracotta : context.cardBorder,
           width: terpilih ? 1.6 : 1,
         ),
       ),
@@ -60,8 +61,8 @@ class FoodCardKasir extends StatelessWidget {
                   food.namaMakanan,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.brown,
+                  style: TextStyle(
+                    color: context.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     height: 1.15,
@@ -79,8 +80,8 @@ class FoodCardKasir extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   stokHabis ? 'Stok habis' : 'Stok: ${food.stockMakanan}',
-                  style: const TextStyle(
-                    color: AppColors.muted,
+                  style: TextStyle(
+                    color: context.textMuted,
                     fontSize: 11,
                   ),
                 ),
@@ -97,8 +98,8 @@ class FoodCardKasir extends StatelessWidget {
             child: Text(
               '$jumlah',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.brown,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),

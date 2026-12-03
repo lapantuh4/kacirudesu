@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/food.dart';
 import '../services/product_service.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_drawer.dart';
 
@@ -34,8 +35,8 @@ class _HomeFeature extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.brown,
+                style: TextStyle(
+                  color: context.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -43,8 +44,8 @@ class _HomeFeature extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 description,
-                style: const TextStyle(
-                  color: AppColors.muted,
+                style: TextStyle(
+                  color: context.textMuted,
                   fontSize: 11,
                 ),
               ),
@@ -106,7 +107,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       body: SafeArea(
         child: RefreshIndicator(
@@ -138,15 +139,18 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                       ),
                       
                       const SizedBox(width: 12),
-                      const Text(
-                        'Kaciru Desu',
-                        style: TextStyle(
-                          color: AppColors.brown,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                      Expanded(
+                        child: Text(
+                          'Kaciru Desu',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.textPrimary,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         onPressed: _isLoading ? null : _loadProducts,
                         icon: const Icon(
@@ -234,19 +238,19 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               const SizedBox(height: 28),
 
               // Judul produk
-              const Text(
+              Text(
                 'Produk Terbaru',
                 style: TextStyle(
-                  color: AppColors.brown,
+                  color: context.textPrimary,
                   fontSize: 23,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 5),
-              const Text(
+              Text(
                 'Lihat produk yang tersedia di toko kami.',
                 style: TextStyle(
-                  color: AppColors.muted,
+                  color: context.textMuted,
                   fontSize: 13,
                 ),
               ),
@@ -304,8 +308,9 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.cream,
+          color: context.cardColor,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: context.cardBorder),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,25 +321,25 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
               size: 35,
             ),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Tentang Kaciru Desu',
                     style: TextStyle(
-                      color: AppColors.brown,
+                      color: context.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  SizedBox(height: 7),
+                  const SizedBox(height: 7),
                   Text(
                     'Tempat untuk menemukan makanan dan '
                     'minuman favoritmu. Kami menyediakan '
                     'berbagai pilihan produk untuk kebutuhanmu.',
                     style: TextStyle(
-                      color: AppColors.muted,
+                      color: context.textMuted,
                       fontSize: 12,
                       height: 1.5,
                     ),
@@ -349,10 +354,10 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           const SizedBox(height: 20),
 
           // Informasi belanja
-          const Text(
+          Text(
             'Belanja Lebih Mudah',
             style: TextStyle(
-              color: AppColors.brown,
+              color: context.textPrimary,
               fontSize: 20,
               fontWeight: FontWeight.w800,
             ),
@@ -363,9 +368,9 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.cardColor,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.cream),
+              border: Border.all(color: context.cardBorder),
             ),
             child: const Column(
               children: [
@@ -409,9 +414,9 @@ class _CustomerProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.cream),
+        border: Border.all(color: context.cardBorder),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -466,8 +471,8 @@ class _CustomerProductCard extends StatelessWidget {
                     food.namaMakanan,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.brown,
+                    style: TextStyle(
+                      color: context.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -542,8 +547,8 @@ class _EmptyProductState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.muted,
+            style: TextStyle(
+              color: context.textMuted,
               fontSize: 13,
             ),
           ),

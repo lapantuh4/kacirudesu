@@ -47,8 +47,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu_rounded));
     await tester.pumpAndSettle();
 
-    expect(find.text('Menu Produk'), findsOneWidget);
     expect(find.text('Logout'), findsOneWidget);
+    expect(find.text('Mode Gelap'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

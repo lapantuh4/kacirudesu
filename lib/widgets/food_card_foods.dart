@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/food.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 import '../widgets/product_image.dart';
 
@@ -22,9 +23,9 @@ class FoodCardFoods extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line.withValues(alpha: 0.7)),
+        border: Border.all(color: context.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../models/user.dart';
 import '../services/token_storage.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_controller.dart';
+import '../themes/theme_ext.dart';
 import 'brand_mark.dart';
 
 class AppDrawer extends StatefulWidget {
@@ -117,7 +119,7 @@ class _AppDrawerState extends State<AppDrawer> {
         final currentRoute = ModalRoute.of(context)?.settings.name;
 
         return Drawer(
-          backgroundColor: AppColors.cream,
+          backgroundColor: context.cardColor,
           child: SafeArea(
             child: Column(
               children: [
@@ -188,12 +190,12 @@ class _AppDrawerState extends State<AppDrawer> {
                         ),
                         leading: Icon(
                           item.icon,
-                          color: selected ? Colors.white : AppColors.brown,
+                          color: selected ? Colors.white : context.textPrimary,
                         ),
                         title: Text(
                           item.label,
                           style: TextStyle(
-                            color: selected ? Colors.white : AppColors.brown,
+                            color: selected ? Colors.white : context.textPrimary,
                             fontWeight: selected
                                 ? FontWeight.w700
                                 : FontWeight.w500,
@@ -209,21 +211,54 @@ class _AppDrawerState extends State<AppDrawer> {
                     },
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.line),
+                const Divider(height: 1),
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: ThemeController.mode,
+                  builder: (context, mode, _) {
+                    final systemDark =
+                        MediaQuery.platformBrightnessOf(context) ==
+                            Brightness.dark;
+                    final isDark = mode == ThemeMode.dark ||
+                        (mode == ThemeMode.system && systemDark);
+
+                    return SwitchListTile.adaptive(
+                      value: isDark,
+                      onChanged: (value) => ThemeController.setMode(
+                        value ? ThemeMode.dark : ThemeMode.light,
+                      ),
+                      secondary: Icon(
+                        isDark
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded,
+                        color: context.textPrimary,
+                      ),
+                      title: Text(
+                        'Mode Gelap',
+                        style: TextStyle(
+                          color: context.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      contentPadding:
+                          const EdgeInsets.symmetric(horizontal: 14),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
                   child: ListTile(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.logout_rounded,
-                      color: AppColors.brown,
+                      color: context.textPrimary,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Logout',
                       style: TextStyle(
-                        color: AppColors.brown,
+                        color: context.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

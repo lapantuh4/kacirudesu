@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/transaction.dart';
 import '../services/token_storage.dart';
 import '../models/user.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 
 class ReceiptPage extends StatefulWidget {
@@ -42,7 +43,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
     final transaksi = widget.transaksi;
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Struk Transaksi'),
         automaticallyImplyLeading: false,
@@ -54,7 +55,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.cardColor,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
@@ -76,7 +77,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                   Text(
                     transaksi.transactionCode,
                     style: TextStyle(
-                      color: Colors.grey.shade600,
+                      color: context.textMuted,
                     ),
                   ),
 
@@ -119,7 +120,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
                                 Text(
                                   '${detail.quantity} x ${formatRupiah(detail.price.toInt())}',
                                   style: TextStyle(
-                                    color: Colors.grey.shade600,
+                                    color: context.textMuted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -179,7 +180,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
         children: [
           Text(
             label,
-            style: TextStyle(color: Colors.grey.shade600),
+            style: TextStyle(color: context.textMuted),
           ),
           const SizedBox(width: 12),
           Flexible(

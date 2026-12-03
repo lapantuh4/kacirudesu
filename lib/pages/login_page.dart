@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -87,7 +88,7 @@ Future<void> _login() async {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('kaciru~desu~'),
@@ -103,11 +104,11 @@ Future<void> _login() async {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    Text(
                       'login',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.brown,
+                        color: context.textPrimary,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                       ),
@@ -155,7 +156,7 @@ Future<void> _login() async {
                             obscurePassword
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: AppColors.muted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -250,8 +251,8 @@ class _AuthLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
-          color: AppColors.brown,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),

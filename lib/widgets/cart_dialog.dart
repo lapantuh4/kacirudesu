@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/food.dart';
 import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 import '../utils/formatters.dart';
 
 class CartDialog extends StatelessWidget {
@@ -24,13 +25,13 @@ class CartDialog extends StatelessWidget {
     final totalItem = keranjang.values.fold(0, (total, jumlah) => total + jumlah);
 
     return AlertDialog(
-      backgroundColor: AppColors.cream,
+      backgroundColor: context.cardColor,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      title: Text(
         'Keranjang Belanja',
         style: TextStyle(
-          color: AppColors.brown,
+          color: context.textPrimary,
           fontSize: 20,
           fontWeight: FontWeight.w800,
         ),
@@ -57,15 +58,15 @@ class CartDialog extends StatelessWidget {
                           children: [
                             Text(
                               food.namaMakanan,
-                              style: const TextStyle(
-                                color: AppColors.brown,
+                              style: TextStyle(
+                                color: context.textPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
                               formatRupiah(subtotal),
-                              style: const TextStyle(
-                                color: AppColors.muted,
+                              style: TextStyle(
+                                color: context.textMuted,
                                 fontSize: 12,
                               ),
                             ),
@@ -82,8 +83,8 @@ class CartDialog extends StatelessWidget {
                       ),
                       Text(
                         '$jumlah',
-                        style: const TextStyle(
-                          color: AppColors.brown,
+                        style: TextStyle(
+                          color: context.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -115,12 +116,12 @@ class CartDialog extends StatelessWidget {
           children: [
             Text(
               '$totalItem item',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: context.textMuted, fontSize: 12),
             ),
             Text(
               formatRupiah(totalHarga),
-              style: const TextStyle(
-                color: AppColors.brown,
+              style: TextStyle(
+                color: context.textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
-import '../themes/app_colors.dart';
+import '../themes/theme_ext.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -78,7 +78,7 @@ class _RegisterPageState extends State<RegisterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: const Text('kaciru~desu~'),
@@ -94,11 +94,11 @@ class _RegisterPageState extends State<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    Text(
                       'register',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: AppColors.brown,
+                        color: context.textPrimary,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                       ),
@@ -161,7 +161,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             obscurePassword
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: AppColors.muted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -195,7 +195,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             obscureConfirmPassword
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: AppColors.muted,
+                            color: context.textMuted,
                           ),
                         ),
                       ),
@@ -261,8 +261,8 @@ class _RegisterLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(
-          color: AppColors.brown,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),
