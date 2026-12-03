@@ -26,10 +26,10 @@ class ApiConfig {
     }
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'https://kacirudesu123.netlify.app/';
+      return 'https://kacirudesu123.netlify.app';
     }
 
-    return 'https://kacirudesu123.netlify.app/';
+    return 'https://kacirudesu123.netlify.app';
   }
 
   /// Akar seluruh endpoint API, sudah termasuk `/api`.
