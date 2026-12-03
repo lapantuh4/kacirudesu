@@ -15,7 +15,7 @@ class ApiConfig {
   ApiConfig._();
 
     static const String _override = String.fromEnvironment(
-      'https://kacirudesu123.netlify.app/',
+      'API_BASE_URL',
       defaultValue: '',
     );
 
@@ -26,10 +26,10 @@ class ApiConfig {
     }
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000';
+      return 'https://kacirudesu123.netlify.app/';
     }
 
-    return 'http://127.0.0.1:8000';
+    return 'https://kacirudesu123.netlify.app/';
   }
 
   /// Akar seluruh endpoint API, sudah termasuk `/api`.
