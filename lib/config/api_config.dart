@@ -15,7 +15,7 @@ class ApiConfig {
   ApiConfig._();
 
     static const String _override = String.fromEnvironment(
-      'API_BASE_URL',
+      'https://fading-situated-sermon.ngrok-free.dev',
       defaultValue: '',
     );
 
