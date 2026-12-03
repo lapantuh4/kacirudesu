@@ -1,66 +1,150 @@
+
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart';
+
+import '../services/auth_service.dart';
+import '../services/api_client.dart';
+import '../themes/app_colors.dart';
 
 class LoginPage extends StatefulWidget {
-  const new({super.key});
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  final _authService = AuthService();
+
   bool obscurePassword = true;
+  bool isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showForgotPasswordMessage() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Fitur lupa password belum tersedia.'),
+        ),
+      );
+  }
+
+
+Future<void> _login() async {
+  if (!_formKey.currentState!.validate()) return;
+
+  setState(() => isLoading = true);
+
+  try {
+    final user = await _authService.login(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
+
+    final destination = user.isAdmin ? '/dashboard' : '/home';
+
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      destination,
+      (route) => false,
+    );
+  } on ApiException catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(error.detailMessage)),
+      );
+  } catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Terjadi kesalahan: $error')),
+      );
+  } finally {
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
+  }
+}
+
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        title: Text(
-          "K A C I R U - D E S U ",
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
+        automaticallyImplyLeading: false,
+        title: const Text('kaciru~desu~'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              children: [
-                SizedBox(height: 128),
-                Text(
-                  "L O G I N",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 24),
-                ),
-                Column(
-                  spacing: 10,
-                  // crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.fromLTRB(28, 36, 28, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 330),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text("Email", style: TextStyle(fontSize: 18)),
-                    ),
-                    TextField(
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        border: OutlineInputBorder(),
-                        hintText: 'Masukkan Email',
+                    const Text(
+                      'login',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.brown,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text("Password", style: TextStyle(fontSize: 18)),
+                    const SizedBox(height: 30),
+
+                    const _AuthLabel('email'),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        hintText: 'masukkan email',
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Email wajib diisi';
+                        }
+                        if (!RegExp(
+                          r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                        ).hasMatch(value.trim())) {
+                          return 'Format email tidak valid';
+                        }
+                        return null;
+                      },
                     ),
-                    TextField(
+
+                    const SizedBox(height: 14),
+                    const _AuthLabel('password'),
+                    TextFormField(
+                      controller: _passwordController,
                       obscureText: obscurePassword,
                       keyboardType: TextInputType.visiblePassword,
+                      textInputAction: TextInputAction.done,
                       decoration: InputDecoration(
-                        border: OutlineInputBorder(),
-                        hintText: 'Masukkan Password',
+                        hintText: 'masukkan password',
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -69,99 +153,107 @@ class _LoginPageState extends State<LoginPage> {
                           },
                           icon: Icon(
                             obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: AppColors.muted,
                           ),
                         ),
                       ),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Password wajib diisi';
+                        }
+                        return null;
+                      },
                     ),
+
                     Align(
                       alignment: Alignment.centerRight,
-                      child: Text("Forgot password ?"),
+                      child: TextButton(
+                        onPressed: isLoading
+                            ? null
+                            : _showForgotPasswordMessage,
+                        child: const Text('forgot password ?'),
+                      ),
                     ),
-                    SizedBox(height: 12),
+
+                    const SizedBox(height: 4),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacementNamed(context, '/home');
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .secondary,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: Text(
-                          "L O G I N",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 18),
-                        ),
+                        onPressed: isLoading ? null : _login,
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('login'),
                       ),
                     ),
-                    Text("or continue with"),
-                    SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.secondary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: EdgeInsets.all(16),
-                          child: Icon(Icons.favorite),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.secondary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: EdgeInsets.all(16),
-                          child: Icon(Icons.favorite),
-                        ),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.secondary,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: EdgeInsets.all(16),
-                          child: Icon(Icons.favorite),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 64),
-                    RichText(
-                      text: TextSpan(
-                        text: "Don't have an account? ",
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.secondary,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: 'Login',
-                            style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .inversePrimary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
+
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: isLoading
+                            ? null
+                            : () {
                                 Navigator.pushReplacementNamed(
                                   context,
                                   '/register',
                                 );
                               },
-                          ),
-                        ],
+                        child: const Text('register'),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+                    const Text(
+                      'atau dengan',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.terracotta,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Image.asset(
+                        'assets/gugulugu.png',
+                        width: 44,
+                        height: 44,
+                        semanticLabel: 'Google',
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthLabel extends StatelessWidget {
+  final String text;
+
+  const _AuthLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: AppColors.brown,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:kaciru_desu/models/food.dart';
+
+import '../models/food.dart';
+import '../themes/app_colors.dart';
+import '../utils/formatters.dart';
 
 class CartDialog extends StatelessWidget {
   final Map<Food, int> keranjang;
@@ -18,76 +21,118 @@ class CartDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StatefulBuilder(
-      builder: (context, setDialogState) {
-        return AlertDialog(
-          title: const Text('Keranjang Belanja'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: keranjang.isEmpty
-                ? const Text('Keranjang masih kosong.')
-                : ListView(
-                    shrinkWrap: true,
-                    children: keranjang.entries.map((entry) {
-                      final food = entry.key;
-                      final jumlah = entry.value;
-                      final subtotal = food.hargaMakanan * jumlah;
+    final totalItem = keranjang.values.fold(0, (total, jumlah) => total + jumlah);
 
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(food.namaMakanan),
-                        subtitle: Text('Rp $subtotal'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+    return AlertDialog(
+      backgroundColor: AppColors.cream,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Keranjang Belanja',
+        style: TextStyle(
+          color: AppColors.brown,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: keranjang.isEmpty
+            ? const Text('Keranjang masih kosong.')
+            : ListView.separated(
+                shrinkWrap: true,
+                itemCount: keranjang.length,
+                separatorBuilder: (_, _) => const Divider(height: 12),
+                itemBuilder: (context, index) {
+                  final entry = keranjang.entries.elementAt(index);
+                  final food = entry.key;
+                  final jumlah = entry.value;
+                  final subtotal = food.hargaMakanan * jumlah;
+
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            IconButton(
-                              onPressed: () {
-                                onUbahJumlah(
-                                  food,
-                                  -1,
-                                  () => setDialogState(() {}),
-                                );
-                              },
-                              icon: const Icon(Icons.remove_circle_outline),
+                            Text(
+                              food.namaMakanan,
+                              style: const TextStyle(
+                                color: AppColors.brown,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                            Text('$jumlah'),
-                            IconButton(
-                              onPressed: () {
-                                onUbahJumlah(
-                                  food,
-                                  1,
-                                  () => setDialogState(() {}),
-                                );
-                              },
-                              icon: const Icon(Icons.add_circle_outline),
-                            ),
-                            IconButton(
-                              onPressed: () {
-                                onHapus(food, () => setDialogState(() {}));
-                              },
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
+                            Text(
+                              formatRupiah(subtotal),
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
                               ),
                             ),
                           ],
                         ),
-                      );
-                    }).toList(),
-                  ),
-          ),
-          actions: [
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          onUbahJumlah(food, -1, () {});
+                        },
+                        icon: const Icon(Icons.remove_circle_outline),
+                        color: AppColors.terracotta,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      Text(
+                        '$jumlah',
+                        style: const TextStyle(
+                          color: AppColors.brown,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          onUbahJumlah(food, 1, () {});
+                        },
+                        icon: const Icon(Icons.add_circle_outline),
+                        color: AppColors.terracotta,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      IconButton(
+                        onPressed: () {
+                          onHapus(food, () {});
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                        color: Colors.red,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  );
+                },
+              ),
+      ),
+      actions: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Text(
-              'Total: Rp $totalHarga',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              '$totalItem item',
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
+            Text(
+              formatRupiah(totalHarga),
+              style: const TextStyle(
+                color: AppColors.brown,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Tutup', style: TextStyle(color: Colors.red)),
+              child: const Text('Tutup'),
             ),
           ],
-        );
-      },
+        ),
+      ],
     );
   }
 }

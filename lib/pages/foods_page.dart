@@ -1,283 +1,289 @@
-import 'package:flutter/material.dart';
-import 'package:kaciru_desu/widgets/add_food_dialog.dart';
-import 'package:kaciru_desu/widgets/food_card_foods.dart';
 
-import '../widgets/edit_food_dialog.dart';
+import 'package:flutter/material.dart';
 
 import '../models/food.dart';
+import '../services/product_service.dart';
+import '../services/api_client.dart';
+import '../themes/app_colors.dart';
+import '../widgets/add_food_dialog.dart';
+import '../widgets/app_drawer.dart';
+import '../widgets/edit_food_dialog.dart';
+import '../widgets/food_card_foods.dart';
 
 class FoodsPage extends StatefulWidget {
-  const new({super.key});
+  const FoodsPage({super.key});
 
   @override
   State<FoodsPage> createState() => _FoodsPageState();
 }
 
 class _FoodsPageState extends State<FoodsPage> {
+  final ProductService _productService = ProductService();
+
+  List<Food> daftarMakanan = [];
   String makananDicari = '';
 
-  //validasi apakah produk sudah ada ketika ditambahkan atau
-  bool namaSudahAda(String nama, {Food? kecuali}) {
-    return foods.any((produk) {
-      final namaSama =
-          produk.namaMakanan.trim().toLowerCase() == nama.trim().toLowerCase();
+  bool isLoading = true;
+  String? errorMessage;
 
-      return namaSama && produk != kecuali;
+  @override
+  void initState() {
+    super.initState();
+    ambilProduk();
+  }
+
+  Future<void> ambilProduk() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
     });
+
+    try {
+      final hasil = await _productService.getProducts();
+
+      if (!mounted) return;
+
+      setState(() {
+        daftarMakanan = hasil;
+        isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = e.detailMessage;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = 'Gagal mengambil produk dari server.';
+        isLoading = false;
+      });
+    }
   }
 
-  void tambahMakanan() {
-    showDialog(
-      context: context,
-      builder: (context) => AddFoodDialog(
-        onSimpan: (nama, harga, stok) {
-          setState(() {
-            foods.add(
-              Food(namaMakanan: nama, hargaMakanan: harga, stockMakanan: stok),
-            );
-          });
-        },
-      ),
-    );
-  }
+void tambahMakanan() {
+  showDialog(
+    context: context,
+    builder: (context) => AddFoodDialog(
+      onSimpan: (nama, description, harga, hargaModal, stok, image) async {
+        final produkBaru = await _productService.createProduct(
+          title: nama,
+          description: description,
+          price: harga,
+          capitalPrice: hargaModal,
+          stock: stok,
+          image: image,
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          daftarMakanan.insert(0, produkBaru);
+        });
+
+        ScaffoldMessenger.of(this.context).showSnackBar(
+          const SnackBar(
+            content: Text('Produk berhasil ditambahkan!'),
+          ),
+        );
+      },
+    ),
+  );
+}
 
   void editMakanan(Food food) {
-    showDialog(
-      context: context,
-      builder: (context) => EditFoodDialog(
-        food: food,
-        onSimpan: (nama, harga, stok) {
-          setState(() {
-            food.namaMakanan = nama;
-            food.hargaMakanan = harga;
-            food.stockMakanan = stok;
-          });
-        },
-      ),
-    );
-  }
+  showDialog(
+    context: context,
+    builder: (dialogContext) => EditFoodDialog(
+      food: food,
+      onSimpan: (nama, description, harga, hargaModal, stok, image) async {
+        if (food.id == null) {
+          throw const ApiException('ID produk tidak ditemukan.');
+        }
 
-  void hapusMakanan(Food food) {
-    setState(() {
-      foods.remove(food);
-    });
-  }
+        final produkUpdated = await _productService.updateProduct(
+          id: food.id!,
+          title: nama,
+          description: description,
+          price: harga,
+          capitalPrice: hargaModal,
+          stock: stok,
+          image: image,
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          final index = daftarMakanan.indexWhere(
+            (item) => item.id == food.id,
+          );
+
+          if (index != -1) {
+            daftarMakanan[index] = produkUpdated;
+          }
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Produk berhasil diperbarui!'),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+Future<void> hapusMakanan(Food food) async {
+  if (food.id == null) return;
+
+      final konfirmasi = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Hapus Produk'),
+          content: Text(
+            'Yakin ingin menghapus ${food.namaMakanan}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Hapus'),
+            ),
+          ],
+        ),
+      );
+
+      if (konfirmasi != true) return;
+
+      try {
+        await _productService.deleteProduct(food.id!);
+
+        if (!mounted) return;
+
+        setState(() {
+          foods.remove(food);
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Produk berhasil dihapus')),
+        );
+      } catch (e) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus produk: $e')),
+        );
+      }
+    }
 
   @override
   Widget build(BuildContext context) {
+    final makananDifilter = daftarMakanan.where((food) {
+      return food.namaMakanan.toLowerCase().contains(
+        makananDicari.toLowerCase(),
+      );
+    }).toList();
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Colors.white,
+      drawer: const AppDrawer(),
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        title: Text("F O O D S", style: TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
+        title: const Text('Kelola Produk'),
+        actions: [
+          IconButton(
+            onPressed: ambilProduk,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
-      drawer: Drawer(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              children: [
-                DrawerHeader(
-                  child: Icon(
-                    Icons.food_bank_rounded,
-                    color: Theme.of(context).colorScheme.inversePrimary,
-                    size: 50,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+              child: TextField(
+                decoration: const InputDecoration(
+                  hintText: 'pencarian',
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: AppColors.muted,
                   ),
                 ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.home,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "H O M E",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/home');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.food_bank_rounded,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "F O O D S",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.shopping_cart,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "K A S I R",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/kasir');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.access_time,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "H I S T O R I",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/histori');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.account_circle_sharp,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "P R O F I L",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/profile');
-                    },
-                  ),
-                ),
-              ],
+                onChanged: (value) {
+                  setState(() {
+                    makananDicari = value;
+                  });
+                },
+              ),
+            ),
+            Expanded(
+              child: isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : errorMessage != null
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(errorMessage!),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: ambilProduk,
+                                child: const Text('Coba Lagi'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : makananDifilter.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Produk tidak ditemukan.',
+                                style: TextStyle(color: AppColors.muted),
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(
+                                16, 6, 16, 8,
+                              ),
+                              itemCount: makananDifilter.length,
+                              itemBuilder: (context, index) {
+                                final food = makananDifilter[index];
+
+                                return FoodCardFoods(
+                                  food: food,
+                                  hapusMakanan: () => hapusMakanan(food),
+                                  editMakanan: () => editMakanan(food),
+                                );
+                              },
+                            ),
             ),
             Padding(
-              padding: const EdgeInsets.only(left: 25.0, bottom: 75),
-              child: ListTile(
-                leading: Icon(
-                  Icons.logout,
-                  color: Theme.of(context).colorScheme.inversePrimary,
-                ),
-                title: Text(
-                  "L O G O U T",
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.inversePrimary,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: tambahMakanan,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.mustard,
+                    foregroundColor: AppColors.brown,
                   ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('tambah produk'),
                 ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushReplacementNamed(context, '/login');
-                },
               ),
             ),
           ],
         ),
       ),
-
-      body: StatefulBuilder(
-        builder: (context, setState) {
-          final makananDifilter = foods.where((food) {
-            final matchSearch = food.namaMakanan.toLowerCase().contains(
-              makananDicari.toLowerCase(),
-            );
-
-            return matchSearch;
-          }).toList();
-
-          return Column(
-            children: [
-              // SEARCH BAR
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Cari makanan atau minuman...',
-                    prefixIcon: const Icon(Icons.search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  onChanged: (value) {
-                    setState(() {
-                      makananDicari = value;
-                    });
-                  },
-                ),
-              ),
-
-              // CARD MAKANAN / MINUMAN
-              Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 1.3,
-                  ),
-                  itemCount: makananDifilter.length,
-                  itemBuilder: (context, index) {
-                    final food = makananDifilter[index];
-
-                    return FoodCardFoods(
-                      food: food,
-                      hapusMakanan: () => hapusMakanan(food),
-                      editMakanan: () => editMakanan(food),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(right: 16, bottom: 16),
-        child: FloatingActionButton(
-          backgroundColor: Colors.blue,
-          foregroundColor: Theme.of(context).textTheme.displayLarge?.color,
-          onPressed: tambahMakanan,
-          child: const Icon(Icons.add),
-        ),
-      ),
-
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }

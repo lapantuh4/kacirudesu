@@ -1,156 +1,240 @@
+
 import 'package:flutter/material.dart';
 
-class ProfilePage extends StatelessWidget {
-  const new({super.key});
+import '../services/auth_service.dart';
+import '../services/token_storage.dart';
+import '../themes/app_colors.dart';
+import '../widgets/app_drawer.dart';
+import '../widgets/brand_mark.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final TokenStorage _tokenStorage = TokenStorage();
+  final AuthService _authService = AuthService();
+
+  String nama = 'Memuat...';
+  String email = 'Memuat...';
+  String role = '-';
+
+  bool _isLoading = true;
+  bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ambilProfil();
+  }
+
+  Future<void> _ambilProfil() async {
+    try {
+      final user = await _tokenStorage.readUser();
+
+      if (!mounted) return;
+
+      setState(() {
+
+      nama = user?.name ?? 'Pengguna';
+      email = user?.email ?? '-';
+      role = user?.role ?? '-';
+      _isLoading = false;
+
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        nama = 'Pengguna';
+        email = '-';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _logout() async {
+    if (_isLoggingOut) return;
+
+    setState(() => _isLoggingOut = true);
+
+    try {
+      await _authService.logout();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        '/login',
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() => _isLoggingOut = false);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal logout: $e'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        title: Text(
-          "P R O F I L",
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-      ),
-      drawer: Drawer(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: Colors.white,
+      drawer: const AppDrawer(),
+      appBar: AppBar(title: const Text('Profile')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 28),
           children: [
-            Column(
-              children: [
-                DrawerHeader(
-                  child: Icon(
-                    Icons.account_circle_sharp,
-                    color: Theme.of(context).colorScheme.inversePrimary,
-                    size: 50,
-                  ),
+            const Center(child: BrandMark(size: 88)),
+            const SizedBox(height: 14),
+            Text(
+              _isLoading ? 'Memuat...' : nama,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.brown,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _isLoading ? 'Memuat...' : email,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _InfoCard(
+              children:  [
+                _InfoRow(
+              icon: Icons.badge_outlined,
+              label: 'Peran',
+              value: _isLoading
+                  ? 'Memuat...'
+                  : role == 'admin'
+                      ? 'Admin'
+                      : role == 'pelanggan'
+                          ? 'Pelanggan'
+                          : role,
+            ),
+                Divider(height: 1),
+                _InfoRow(
+                  icon: Icons.cloud_done_outlined,
+                  label: 'Status',
+                  value: 'Terhubung ke API',
                 ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.home,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "H O M E",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/home');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.food_bank_rounded,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "F O O D S",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/foods');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.shopping_cart,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "K A S I R",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/kasir');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.access_time,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "H I S T O R I",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.pushReplacementNamed(context, '/histori');
-                    },
-                  ),
-                ),
-                SizedBox(height: 25),
-                Padding(
-                  padding: const EdgeInsets.only(left: 25.0),
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.account_circle_sharp,
-                      color: Theme.of(context).colorScheme.inversePrimary,
-                    ),
-                    title: Text(
-                      "P R O F I L",
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.inversePrimary,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(context);
-                    },
-                  ),
+                Divider(height: 1),
+                _InfoRow(
+                  icon: Icons.info_outline_rounded,
+                  label: 'Versi',
+                  value: '0.1.0',
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(left: 25.0, bottom: 75),
-              child: ListTile(
-                leading: Icon(
-                  Icons.logout,
-                  color: Theme.of(context).colorScheme.inversePrimary,
+            const SizedBox(height: 18),
+            _InfoCard(
+              children: const [
+                _InfoRow(
+                  icon: Icons.storefront_outlined,
+                  label: 'Aplikasi',
+                  value: 'Kaciru Desu',
                 ),
-                title: Text(
-                  "L O G O U T",
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.inversePrimary,
-                  ),
+                Divider(height: 1),
+                _InfoRow(
+                  icon: Icons.link_rounded,
+                  label: 'Integrasi API',
+                  value: 'Aktif',
                 ),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushReplacementNamed(context, '/login');
-                },
+              ],
+            ),
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: _isLoggingOut ? null : _logout,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.terracottaDark,
+                side: const BorderSide(color: AppColors.terracotta),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
+              icon: _isLoggingOut
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.logout_rounded),
+              label: Text(_isLoggingOut ? 'Logging out...' : 'Logout'),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const _InfoCard({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line.withValues(alpha: 0.55)),
+      ),
+      child: Column(children: children),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.terracotta, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.brown,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 13,
+            ),
+          ),
+        ],
       ),
     );
   }
